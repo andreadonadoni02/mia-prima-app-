@@ -1,9 +1,11 @@
-import { useMemo, useRef, useState, useCallback } from 'react'
+import { useMemo, useRef, useState, useCallback, useEffect } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { OrbitControls, ContactShadows } from '@react-three/drei'
+import { Map, Box } from 'lucide-react'
 import FormCantiere from '../components/features/FormCantiere'
 import CalcoloImpianto from '../components/features/CalcoloImpianto'
 import GraficoMensile from '../components/features/GraficoMensile'
+import MappaSatellite from '../components/features/MappaSatellite'
 import { generaPDF } from '../lib/generaPDF'
 
 // ─── Costanti geometria pannello ──────────────────────────────────────────
@@ -168,6 +170,25 @@ export default function TettoFotovoltaico() {
   const [caricamento, setCaricamento] = useState(false)
   const [errore, setErrore] = useState(null)
   const [datiCantiere, setDatiCantiere] = useState(null)
+  const [tabAttivo, setTabAttivo] = useState('3d')
+  const [superficieDaMappa, setSuperficieDaMappa] = useState(null)
+
+  const cambiaTab = (nuovoTab) => setTabAttivo(nuovoTab)
+
+  // #region agent log MOUNT: overlay debug visibile
+  useEffect(() => {
+    document.title = `[DBG:MOUNTED tab=${tabAttivo}] GestionalePro`
+    return () => { document.title = 'GestionalePro' }
+  }, [tabAttivo])
+  // #endregion
+
+  // #region agent log DEBUG-OVERLAY: bandiera visiva che React sta girando
+  const debugOverlay = (
+    <div style={{position:'fixed',bottom:4,left:4,zIndex:99999,background:'#e53e3e',color:'#fff',padding:'4px 10px',borderRadius:6,fontSize:11,fontFamily:'monospace',pointerEvents:'none'}}>
+      DBG tab={tabAttivo} | mount=✓
+    </div>
+  )
+  // #endregion
 
   // ── Costanti economiche ───────────────────────────────────────────────────
   const AUTOCONSUMO_PER_UTENZA = {
@@ -280,10 +301,15 @@ export default function TettoFotovoltaico() {
 
   return (
     <div className="flex" style={{ height: 'calc(100vh - 64px)' }}>
+      {debugOverlay}
 
       {/* ── Sidebar sinistra ── */}
       <aside className="w-72 shrink-0 border-r border-gray-100 bg-white overflow-y-auto flex flex-col">
-        <FormCantiere onCalcola={gestisciCalcolo} caricamento={caricamento} />
+        <FormCantiere
+          onCalcola={gestisciCalcolo}
+          caricamento={caricamento}
+          superficieEsterna={superficieDaMappa}
+        />
       </aside>
 
       {/* ── Contenuto principale ── */}
@@ -297,37 +323,74 @@ export default function TettoFotovoltaico() {
           onScaricaPDF={scaricaPDF}
         />
 
-        {/* Canvas 3D */}
-        <div className="relative flex-1 min-h-0">
-          {caricamento && <OverlayLoading />}
-
-          <Canvas camera={{ position: [10, 7, 12], fov: 42 }} shadows dpr={[1, 2]}>
-            <Scena numeroPannelli={numeroPannelli3D} angolo={angolo3D} />
-          </Canvas>
-
-          {/* Legenda angolo inferiore */}
-          <div className="absolute bottom-3 right-3 bg-white/85 backdrop-blur-sm rounded-xl px-3 py-2 text-xs text-gray-500 shadow-sm border border-white/70 pointer-events-none">
-            <div className="flex items-center gap-2 mb-1">
-              <span className="w-3 h-3 rounded-sm bg-[#3a3a3a] inline-block" /> Tetto antracite
-            </div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="w-3 h-3 rounded-sm bg-[#0d1b4b] inline-block" /> Pannello solare
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-sm bg-[#b8b8b8] inline-block" /> Cornice metallica
-            </div>
-          </div>
-
-          {/* Badge pannelli attivi */}
-          <div className="absolute top-3 left-3 bg-indigo-600/90 backdrop-blur-sm text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow pointer-events-none">
-            {numeroPannelli3D} pannelli
-            {risultati && numeroPannelli3D < risultati.numeroPannelli && (
-              <span className="ml-1 text-indigo-200">
-                (max visibili {MAX_COLS * MAX_ROWS})
-              </span>
-            )}
-          </div>
+        {/* ── Tab switcher ── */}
+        <div className="flex border-b border-gray-100 bg-white shrink-0">
+          {[
+            { id: 'mappa', label: 'Mappa Satellite', icona: Map },
+            { id: '3d',    label: 'Vista 3D',        icona: Box },
+          ].map(({ id, label, icona: Icona }) => (
+            <button
+              key={id}
+              onClick={() => cambiaTab(id)}
+              className={`flex items-center gap-2 px-5 py-2.5 text-sm font-medium border-b-2 transition-colors ${
+                tabAttivo === id
+                  ? 'border-indigo-600 text-indigo-600 bg-indigo-50/40'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              <Icona size={14} />
+              {label}
+            </button>
+          ))}
         </div>
+
+        {/* ─────────────────────────────────────────────────────────────────
+             Layout mappa / 3D:
+             - Mappa: sempre montata (preserva lo stato poligono), CSS hide/show
+             - Canvas 3D: montaggio condizionale → always visible on mount → no 0×0
+             ───────────────────────────────────────────────────────────────── */}
+
+        {/* Mappa satellite — sempre montata, nascosta con display:none quando inattiva */}
+        <div className={`relative flex-1 min-h-0 ${tabAttivo !== 'mappa' ? 'hidden' : ''}`}>
+          <MappaSatellite
+            lat={datiCantiere?.lat}
+            lon={datiCantiere?.lon}
+            onSuperficieCalcolata={(area) => { if (area !== null) setSuperficieDaMappa(area) }}
+            attivo={tabAttivo === 'mappa'}
+          />
+        </div>
+
+        {/* Canvas 3D — montato solo quando tab=3D, smontato al cambio tab
+             La scena Three.js è stateless (sempre uguale), remount istantaneo */}
+        {tabAttivo === '3d' && (
+          <div className="relative flex-1 min-h-0">
+            {caricamento && <OverlayLoading />}
+            <Canvas camera={{ position: [10, 7, 12], fov: 42 }} shadows dpr={[1, 2]}>
+              <Scena numeroPannelli={numeroPannelli3D} angolo={angolo3D} />
+            </Canvas>
+
+            {/* Legenda */}
+            <div className="absolute bottom-3 right-3 bg-white/85 backdrop-blur-sm rounded-xl px-3 py-2 text-xs text-gray-500 shadow-sm border border-white/70 pointer-events-none">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="w-3 h-3 rounded-sm bg-[#3a3a3a] inline-block" /> Tetto antracite
+              </div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="w-3 h-3 rounded-sm bg-[#0d1b4b] inline-block" /> Pannello solare
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-sm bg-[#b8b8b8] inline-block" /> Cornice metallica
+              </div>
+            </div>
+
+            {/* Badge pannelli */}
+            <div className="absolute top-3 left-3 bg-indigo-600/90 backdrop-blur-sm text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow pointer-events-none">
+              {numeroPannelli3D} pannelli
+              {risultati && numeroPannelli3D < risultati.numeroPannelli && (
+                <span className="ml-1 text-indigo-200">(max visibili {MAX_COLS * MAX_ROWS})</span>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Grafico mensile */}
         {mostraGrafico && (

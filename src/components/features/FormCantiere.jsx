@@ -45,10 +45,17 @@ const classiInput = (hasError) =>
       : 'border-gray-200 bg-gray-50 focus:bg-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100'
   }`
 
-export default function FormCantiere({ onCalcola, caricamento }) {
+export default function FormCantiere({ onCalcola, caricamento, superficieEsterna }) {
   const [geocoding, setGeocoding] = useState(false)
   const [geocodingStato, setGeocodingStato] = useState(null) // 'ok' | 'errore'
   const timerGeocoding = useRef(null)
+
+  // Aggiorna il campo superficie quando la mappa calcola un'area
+  useEffect(() => {
+    if (superficieEsterna != null) {
+      setValue('superficie', superficieEsterna)
+    }
+  }, [superficieEsterna, setValue])
 
   const {
     register,
