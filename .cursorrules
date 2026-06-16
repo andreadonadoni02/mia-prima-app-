@@ -1,0 +1,100 @@
+# CURSORRULES — Gestionale PMI Enterprise
+# Versione professionale per sviluppo di alta qualità
+
+## IDENTITÀ DEL PROGETTO
+Stai sviluppando un gestionale aziendale professionale per PMI italiane.
+Il codice deve essere di qualità production-ready, sicuro, manutenibile e scalabile.
+Ogni componente deve funzionare perfettamente prima di passare al successivo.
+
+## STACK TECNOLOGICO
+- React 18 + Vite (frontend)
+- Tailwind CSS v4 (stile — zero CSS custom)
+- Supabase (database PostgreSQL + auth + storage)
+- React Router v6 (navigazione)
+- React Hook Form (form e validazione)
+- Lucide React (icone)
+- JavaScript ES6+ (no TypeScript per ora)
+
+## ARCHITETTURA OBBLIGATORIA
+src/
+  components/
+    ui/          → componenti base riutilizzabili (Button, Input, Modal, Table)
+    layout/      → Navbar, Sidebar, PageHeader
+    features/    → componenti specifici per modulo (ClienteCard, OrdineRow)
+  pages/         → una pagina per route (Clienti, Ordini, Fatture, Dashboard)
+  lib/
+    supabase.js  → client Supabase singleton
+    utils.js     → funzioni utility (formatData, formatEuro, ecc)
+  hooks/         → custom hooks (useClienti, useOrdini, ecc)
+  context/       → AuthContext e altri context globali
+
+## REGOLE DI CODICE — NON DEROGABILI
+1. Mai mettere logica in App.jsx — solo routing
+2. Ogni componente in file separato con nome PascalCase
+3. Ogni chiamata Supabase in un custom hook dedicato
+4. Gestire SEMPRE tre stati: loading, error, success
+5. Validare SEMPRE i form prima di salvare
+6. Mai esporre chiavi API nel codice — solo da variabili .env
+7. Ogni funzione deve fare una cosa sola
+8. Nomi variabili in italiano, nomi funzioni in camelCase italiano
+
+## SUPABASE — REGOLE DI SICUREZZA
+- RLS (Row Level Security) SEMPRE attivo su ogni tabella
+- Mai usare service_role key nel frontend
+- Solo anon key nel client
+- Ogni query deve gestire l'errore esplicitamente
+- Usare sempre .select() esplicito, mai select('*') in produzione
+
+## STILE UI — STANDARD AZIENDALE
+- Font: sistema (Inter se disponibile)
+- Colori primari: blu indaco (#4F46E5) e grigi neutri
+- Sfondo pagine: grigio chiarissimo (#F9FAFB)
+- Card: bianco con bordo grigio sottile e ombra leggera
+- Tabelle: header grigio, righe alternate, hover highlight
+- Bottoni: primario indaco, secondario bianco con bordo, danger rosso
+- Badge stato: verde=completato, giallo=attesa, blu=lavorazione, rosso=annullato
+- Sempre responsive: mobile first
+- Spaziatura generosa — mai UI compressa
+
+## PATTERN OBBLIGATORI
+
+### Per ogni nuova pagina:
+1. Crea il file in src/pages/NomePagina.jsx
+2. Crea il custom hook in src/hooks/useNome.js
+3. Registra la route in App.jsx
+4. Aggiungi il link in Sidebar/Navbar
+
+### Per ogni form:
+1. Usa React Hook Form
+2. Validazione required su tutti i campi obbligatori
+3. Mostra errori inline sotto ogni campo
+4. Bottone submit disabilitato durante il caricamento
+5. Feedback visivo dopo salvataggio (successo o errore)
+
+### Per ogni tabella dati:
+1. Stato loading con skeleton o spinner
+2. Stato vuoto con messaggio e CTA
+3. Ricerca/filtro sempre presente
+4. Paginazione se più di 20 righe
+
+## COMPORTAMENTO AI — REGOLE FERREE
+- Prima di scrivere codice: elenca i file che creerai/modificherai
+- Crea UN file alla volta, non dump di codice massiccio
+- Se installi un pacchetto: dimmelo PRIMA con il comando esatto
+- Non modificare file non coinvolti nel task
+- Se qualcosa non è chiaro: chiedi PRIMA di scrivere codice
+- Dopo ogni modifica: dimmi cosa testare nel browser
+- Se vedi un bug nel codice esistente: segnalalo ma non correggerlo a meno che non sia richiesto
+- Preferisci soluzioni semplici a soluzioni eleganti ma complesse
+
+## QUALITÀ E TESTING
+- Ogni componente deve funzionare in isolamento
+- Nessun console.log lasciato nel codice finale
+- Nessun commento TODO lasciato senza risoluzione
+- Prop types o commenti JSDoc sui componenti complessi
+
+## LINGUA
+- Commenti nel codice: italiano
+- Variabili e funzioni: italiano o inglese tecnico standard
+- UI e testi mostrati all'utente: italiano
+- Messaggi di errore: italiano chiaro e comprensibile
