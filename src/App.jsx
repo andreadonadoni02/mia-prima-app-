@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import Dashboard from './pages/Dashboard'
 import Clienti from './pages/Clienti'
+import TettoFotovoltaico from './pages/TettoFotovoltaico'
 
 function PaginaInCostruzione({ nome }) {
   return (
@@ -24,6 +25,7 @@ function App() {
       <Routes>
         <Route path="/"        element={<Dashboard />} />
         <Route path="/clienti" element={<Clienti />} />
+        <Route path="/tetto"   element={<TettoFotovoltaico />} />
         <Route path="/ordini"  element={<PaginaInCostruzione nome="Ordini" />} />
         <Route path="/fatture" element={<PaginaInCostruzione nome="Fatture" />} />
       </Routes>

@@ -4,6 +4,7 @@ import { NavLink } from 'react-router-dom'
 const vociMenu = [
   { etichetta: 'Dashboard', percorso: '/' },
   { etichetta: 'Clienti',   percorso: '/clienti' },
+  { etichetta: 'Tetto 3D',  percorso: '/tetto' },
   { etichetta: 'Ordini',    percorso: '/ordini' },
   { etichetta: 'Fatture',   percorso: '/fatture' },
 ]
